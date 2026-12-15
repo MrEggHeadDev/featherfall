@@ -16,7 +16,11 @@ A pixel-art RPG inspired by Undertale and Deltarune. You play a fallen angel cli
 
 On phones and tablets, on-screen buttons appear.
 
+## World
+Crash Site -> Feather Path -> Lost & Found (+ a secret closet) -> Wishing Well -> Candle Puzzle -> Vesper Hollow (with the Prayer Garden and the Ascension Office) -> Choir Loft -> Hymn Hall -> Hall of Halos -> The First Step
+
 ## Features
+- 13 rooms with candlelight, characters to meet and lots to inspect
 - Overworld exploration, random encounters, save points, shop, puzzle
 - Turn-based battles: FIGHT / ACT / ITEM / MERCY with bullet-dodging
 - Boss: Dame Candela, Warden of the First Step (two phases, flight mode, "Last Light")
