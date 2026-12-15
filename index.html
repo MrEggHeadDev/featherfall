@@ -1569,10 +1569,11 @@ const ITEMS = {
   wick: { name: 'Wick', key: true, info: "* \"Candela's Wick\" - It will not go out.\n* It is warm.", use: '* The Wick glows.{.} You feel watched over.' },
 };
 
+const TEST_WAFERS = true; // testing: start with a full inventory of wafers
 function newGame(name) {
   return {
     name, lv: 1, hp: 20, maxhp: 20, exp: 0, gold: 0, atk: 10, def: 10, weapon: 'quill', armor: 'bandage',
-    items: ['wafer'], flags: {}, room: 'landing', x: 150, y: 120, kills: 0, spares: 0, feathers: {}, time: 0,
+    items: TEST_WAFERS ? Array(8).fill('wafer') : ['wafer'], flags: {}, room: 'landing', x: 150, y: 120, kills: 0, spares: 0, feathers: {}, time: 0,
     hard: false, encounters: {}, saved: false
   };
 }
@@ -3007,7 +3008,7 @@ ENEMIES.candela = () => ({
   flavor(e, B) {
     if (e.spareable) return '* Candela kneels.{.} Her flame is just a spark now.';
     if (G.hp <= 6) return '* You are badly hurt.{.} Ringo is shaking.';
-    if (e.phase === 2) return choose(['* Candela burns.{.} The tower holds its breath.', '* Embers fall upward like snow in reverse.', '* Every toll of the bell shakes the stairs.', '* Candela\'s wings are on fire.{.} She doesn\'t seem to notice.']);
+    if (e.phase === 2) return choose(['* Candela burns.{.} The tower holds its breath.', '* Embers fall upward like snow in reverse.', '* The stairs tremble under her steps.', '* Candela\'s wings are on fire.{.} She doesn\'t seem to notice.']);
     if (e.mercy >= 30) return '* Candela\'s grip on her lance loosens.';
     return choose(['* Dame Candela stands guard.', '* Hot wax drips from Candela\'s armor.', '* Candela\'s flame flickers in a draft you can\'t feel.', '* Ringo is hiding in your hair.', '* The candles in the hall all lean toward her.']);
   },
@@ -3083,8 +3084,8 @@ ENEMIES.candela = () => ({
   dmgMod(e, dmg) { return e.spareable ? 9999 : dmg; },
   attack(e, B) {
     if (e.lastLight) return PAT.lastLight();
-    if (e.phase === 2) { const L = [PAT.ascent, PAT.spiral, PAT.bellStorm, PAT.waxLanceFly]; return L[(e.p2turn - 1) % L.length](); }
-    const L = [PAT.waxRain, PAT.lances, PAT.bell, PAT.blueOrange, PAT.feathers, PAT.halos, PAT.pillars];
+    if (e.phase === 2) { const L = [PAT.ascent, PAT.spiral, PAT.waxLanceFly]; return L[(e.p2turn - 1) % L.length](); }
+    const L = [PAT.waxRain, PAT.lances, PAT.blueOrange, PAT.feathers, PAT.halos, PAT.pillars];
     if (B.turn <= L.length) return L[B.turn - 1]();
     return choose(L)(true);
   },
@@ -3275,11 +3276,9 @@ const PAT = {
           if (t % 34 === 0) { const gap = 76; const gy = rnd(bx.y1 + 14 + gap / 2, bx.y2 - 14 - gap / 2); B_.pillar(bx.x2 + 20, bx.y1 - 10, gy - gap / 2, 5); B_.pillar(bx.x2 + 20, gy + gap / 2, bx.y2 + 10, 5, { flame: 'top', fk: 'blue' }); }
         } else if (t < 480) {
           if (t % 6 === 0) { const a = Math.PI / 2 + Math.sin(t * 0.05) * 1.15; BL.add({ x: bx.cx, y: bx.y1 - 20, vx: Math.cos(a) * 3.4, vy: Math.sin(a) * 3.4, r: 6, draw: b => drawFlame(b.x, b.y, 'orange', 2) }); }
-          if (t % 75 === 340 % 75) { sfx('bell'); Shake.set(4, 8); B_.ring(bx.cx, bx.cy, { gapW: 1.35, vr: 2.2 }); }
         } else {
           if (t === 480) { B.tbox = { x1: 320 - 90, x2: 320 + 90, y1: 390 - 160, y2: 390 }; B.soul.mode = 'red'; B.fx.push({ t: 0, life: 40, draw: f => { ctx.globalAlpha = 1 - f.t / 40; rect(0, 0, W, H, '#fff'); ctx.globalAlpha = 1; } }); sfx('boom'); }
           if (t % 14 === 0 && t < 600) { const [sx, sy] = BL.soulC(); const a = rnd(0, Math.PI * 2); B_.feather(sx + Math.cos(a) * 130, sy + Math.sin(a) * 130, { spd: 11, aim: 14 }); }
-          if (t === 610) { sfx('bell'); Shake.set(8, 20); B_.ring(bx.cx, bx.cy, { gapW: 1.5, vr: 3 }); }
         }
       },
       drawOver(B) { if (B.ptime >= 320 && B.ptime < 480) { const bx = BL.box(); drawFlame(bx.cx, bx.y1 - 22, 'white', 3); } }
@@ -3400,8 +3399,9 @@ function* introCutscene() {
     R('smug', '* I\'ll come with you!{.} I need to find whose head I fell off.'),
     R('normal', '* Oh!{.} Take this.'),
   );
-  addItem('cookie'); sfx('item');
-  yield* say(N('* (You got the {y}Halo Cookie{w}.)'), R('smug', '* It\'s NOT a self-portrait.'),
+  if (addItem('cookie')) { sfx('item'); yield* say(N('* (You got the {y}Halo Cookie{w}.)'), R('smug', '* It\'s NOT a self-portrait.')); }
+  else yield* say(R('shock', '* ...Your pockets are FULL of wafers?{.} Okay.{.} Never mind.'));
+  yield* say(
     R('happy', '* Okay!{.} [ARROWS] to walk,{.} [Z] to talk,{.} [C] for your stuff.{.} Let\'s go!'));
   // become follower
   World.ents.splice(World.ents.indexOf(r), 1);
@@ -4314,7 +4314,7 @@ const SCENES = {
       if (Input.p('left') || Input.p('right')) { this.sel = 1 - this.sel; sfx('move'); }
       if (Input.p('z')) {
         sfx('select');
-        if (this.sel === 0) { G = this.s; startFromSave(); }
+        if (this.sel === 0) { G = this.s; if (TEST_WAFERS) while (G.items.length < 8) G.items.push('wafer'); startFromSave(); }
         else if (!this.reset) { this.reset = true; this.sel = 1; }
         else { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } window.__memSave = null; Scene.set('instructions'); }
       }
